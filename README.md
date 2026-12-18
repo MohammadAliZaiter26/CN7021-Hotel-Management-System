@@ -1,18 +1,14 @@
-# Enhanced Online Hotel Management System (Web Application)
+# Hotel Management System
 
-**MSc Advanced Software Engineering — demonstrable enhanced implementation**
+A Flask and MySQL web application for room reservations, reception, billing and staff administration. SQLite supports local demonstrations and isolated tests.
 
-Python / Flask backend • HTML, CSS and JavaScript frontend • MySQL 8 via SQLAlchemy/PyMySQL. **This is a browser-based web application, not a desktop executable.** A small SQLite option exists strictly for local demonstration and isolated tests.
+## Verified build
 
-## Original project and provenance (read before submitting)
+[Python tests](https://github.com/MohammadAliZaiter26/CN7021-Hotel-Management-System/actions/runs/50413930018) and [Hotel acceptance](https://github.com/MohammadAliZaiter26/CN7021-Hotel-Management-System/actions/runs/50413930112) passed 41 automated cases at revision e3a8546 on 18 December 2026. The [test evidence](docs/TEST_RESULTS.md) explains how two customers could initially book the same room and how the corrected locking query prevented it.
 
-The coursework starting point selected by the student is:
+## Project background
 
-https://github.com/contactvaibhavi/Online-Hotel-Management-System
-
-The published original project is an MIT-licensed Flask/MySQL application with room listings, booking, admin facilities and billing. **This package is an independently constructed, re-engineered successor informed by its functionality and source-code review; it is NOT a downloaded GitHub fork or a byte-for-byte modified copy of the original.** The environment could inspect the public repository but not clone its files. Consequently, no original source history or commits are represented as if they were included.
-
-**To satisfy a lecturer who requires an enhanced version of an existing GitHub project**, fork and clone the original yourself, keep its original code, and add this working version in an `enhanced_web/` subdirectory on a development branch. Then make genuine, incremental commits and document the relationship between your original and enhanced architectures. The integration steps are in `docs/GITHUB_COURSEWORK_INTEGRATION.md`. Do not claim the ZIP itself is a fork or fabricated team commit evidence.
+This application is an independently implemented successor to [contactvaibhavi/Online-Hotel-Management-System](https://github.com/contactvaibhavi/Online-Hotel-Management-System). Its Git history starts with the enhanced project import. The comparison test includes the [original booking function](tests/legacy/bookings.py) and [MIT licence](tests/legacy/LICENSE). It measures duplicate and adjacent stays in one booking path.
 
 ## What is implemented
 
@@ -25,7 +21,7 @@ The published original project is an MIT-licensed Flask/MySQL application with r
 | Email | Transactional outbox records for booking and cancellation; separate console demo or SMTP delivery command with retry attempts |
 | Software engineering | Separation of routes/business logic/persistence, SQLAlchemy models, input validation, CSRF token checks, unit tests, web tests, GitHub Actions CI, UML models, documented risk register |
 
-**Not implemented:** online payments, live external email worker by default, multi-property management, date-range analytics, staff password-reset workflow, 24/7 hosting, full database migration management, production backups or proven high-load scalability. Do not claim these are complete.
+**Outside the current scope** — online payments, live external email worker by default, multi-property management, date-range analytics, staff password-reset workflow, 24/7 hosting, full database migration management, production backups or proven high-load scalability.
 
 ## Architecture
 
@@ -76,7 +72,7 @@ With `NOTIFY_MODE=console`, this prints simulated emails, not actual emails. For
 
 **PowerShell note:** If script execution is blocked, use `.\.venv\Scripts\python.exe` for all Python commands without activating the environment.
 
-### Quick demo without MySQL (NOT for your MySQL acceptance proof)
+### Local SQLite demonstration
 
 To explore the interface without a database server, set `DATABASE_URL=sqlite:///instance/hotel_dev.db` in `.env`, and run `init-db`, `seed-rooms`, `create-admin`, `run.py` as above. MySQL locking and concurrency behaviour must be verified against **MySQL** separately.
 
@@ -117,15 +113,7 @@ python -m pytest -q tests/test_web.py
 python -m pytest -q --cov=hotel --cov-report=term-missing tests/test_services.py tests/test_web.py
 ```
 
-The optional MySQL concurrency test uses a **disposable** database whose name contains `test` and drops/recreates its tables:
-
-```sh
-# In PowerShell (example only — use your actual dedicated test DB):
-$env:MYSQL_TEST_URL='mysql+pymysql://hotel_user:password@127.0.0.1:3306/hotel_test'
-python -m pytest -q tests/test_mysql_concurrency.py
-```
-
-See `docs/TEST_RESULTS.md`: 20 *core service* tests passed in the build environment. Flask was not installed in that isolated environment, so HTTP tests and live MySQL concurrency were authored but **not executed there**. Do not describe this as a fully runtime-verified MySQL deployment.
+The [acceptance workflow](.github/workflows/acceptance.yml) provisions a disposable MySQL 8.4 service and runs the remaining comparison, concurrency and browser tests. The database tests recreate tables in a local hotel_test schema. Use only an isolated test instance. The [results](docs/TEST_RESULTS.md) include the original failure and passing rerun.
 
 ## Coursework artefacts included
 
@@ -147,8 +135,8 @@ See `docs/TEST_RESULTS.md`: 20 *core service* tests passed in the build environm
 - The app uses `create_all` for a coursework starter, not migrations. Real production upgrades need Alembic and tested backups.
 - `NOTIFY_MODE=console` marks demo notifications as sent locally; it does not send real emails.
 - Customer passwords, names and emails in examples are **synthetic demo data**. Do not populate with real personal data without appropriate privacy controls.
-- The CSS room illustrations are simple CSS shapes; no copyrighted images or external CDNs are used.
+- Room photographs load from external sites. Review the [photo sources](HOTEL_ROOM_PHOTO_SOURCES.md) and permissions before deployment.
 
 ## Source acknowledgement
 
-Original inspiration / baseline: [contactvaibhavi/Online-Hotel-Management-System](https://github.com/contactvaibhavi/Online-Hotel-Management-System), MIT licence as shown on GitHub. This new source is separately authored and does not reproduce original files in the ZIP. Retain the original project's LICENSE and attribution in your actual fork.
+The [upstream room booking handler](https://github.com/contactvaibhavi/Online-Hotel-Management-System/blob/cf414cb1b6df08338aa4ae1937e2eedc1252d8ce/app.py#L504-L598) is reproduced for comparison with its original licence. The test uses temporary MySQL tables and simulated form inputs.
