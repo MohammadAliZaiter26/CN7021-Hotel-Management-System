@@ -1,0 +1,45 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+actor Customer
+actor Receptionist
+actor Administrator
+actor "SMTP / Console notifier" as Mail
+rectangle "Enhanced Web Hotel Management" {
+ (Register / Login) as Login
+ (Search available rooms) as Search
+ (Book room) as Book
+ (Check availability) as Avail
+ (View own reservations) as View
+ (Cancel reservation) as Cancel
+ (Queue confirmation) as Queue
+ (View notifications) as Notifications
+ (Check in guest) as In
+ (Check out guest) as Out
+ (Generate invoice) as Invoice
+ (View guest booking list) as List
+ (Manage rooms) as Rooms
+ (Create / deactivate staff) as Staff
+ (View reports) as Reports
+ (Process queued notification) as Process
+}
+Customer -- Login
+Customer -- Search
+Customer -- Book
+Customer -- View
+Customer -- Cancel
+Customer -- Notifications
+Receptionist -- List
+Receptionist -- In
+Receptionist -- Out
+Receptionist -- Invoice
+Administrator -- Rooms
+Administrator -- Staff
+Administrator -- Reports
+Administrator -- List
+Mail -- Process
+Book ..> Avail : <<include>>
+Book ..> Queue : <<include>>
+Cancel ..> Queue : <<include>>
+Out ..> Invoice : <<include>>
+@enduml

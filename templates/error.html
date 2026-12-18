@@ -1,0 +1,2 @@
+{% extends 'base.html' %}{% block title %}Error {{status}}{% endblock %}
+{% block content %}<div class="shell section error-center"><span class="eyebrow">WE COULDN'T COMPLETE THAT REQUEST</span><h1>Error {{status}}</h1><p>{{message}}</p><a href="{{url_for('home')}}" class="btn btn-primary">Back to home</a></div>{% endblock %}

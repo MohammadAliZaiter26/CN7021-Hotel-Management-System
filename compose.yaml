@@ -1,0 +1,33 @@
+# Local demo only: replace credentials and secret in .env before deployment.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-replace_root_password}
+      MYSQL_DATABASE: hotel_management
+      MYSQL_USER: hotel_user
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-replace_user_password}
+    volumes:
+      - hotel_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  web:
+    build: .
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql+pymysql://hotel_user:${MYSQL_PASSWORD:-replace_user_password}@mysql:3306/hotel_management?charset=utf8mb4
+      SECRET_KEY: ${SECRET_KEY:-LOCAL_COMPOSE_DEMO_ONLY_REPLACE_ME}
+      HOST: 0.0.0.0
+      NOTIFY_MODE: console
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    ports:
+      - "127.0.0.1:5000:5000"
+    command: sh -c "python manage.py init-db && python manage.py seed-rooms && python run.py"
+volumes:
+  hotel_mysql:

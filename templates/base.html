@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Enhanced Online Hotel Management System">
+  <title>{% block title %}Grand Horizon Hotel{% endblock %} · Hotel Management</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <header class="site-header"><div class="shell nav">
+    <a class="brand" href="{{ url_for('home') }}"><span class="brand-mark">✦</span><span>GRAND <strong>HORIZON</strong><small>HOTEL & STAYS</small></span></a>
+    <button class="menu-toggle" aria-label="Toggle navigation" aria-expanded="false" data-menu-toggle>☰</button>
+    <nav class="nav-links" aria-label="Main navigation" data-nav>
+      <a href="{{ url_for('rooms') }}">Explore rooms</a>
+      {% if current_user and current_user.role == 'customer' %}
+        <a href="{{ url_for('my_bookings') }}">My bookings</a>
+        <a href="{{ url_for('notifications') }}">Notifications</a>
+      {% elif current_user and current_user.role in ('receptionist','admin') %}
+        <a href="{{ url_for('reception_home') }}">Reception</a>
+        {% if current_user.role == 'admin' %}<a href="{{ url_for('admin_home') }}">Administration</a>{% endif %}
+      {% endif %}
+      {% if current_user %}
+        <span class="nav-user">{{ current_user.name }} <small>{{ current_user.role }}</small></span>
+        <form action="{{ url_for('logout') }}" method="post" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn btn-small btn-outline" type="submit">Log out</button></form>
+      {% else %}
+        <a href="{{ url_for('login') }}">Log in</a><a class="btn btn-small btn-primary" href="{{ url_for('register') }}">Create account</a>
+      {% endif %}
+    </nav>
+  </div></header>
+  <main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}<div class="shell alerts" role="status" aria-live="polite">{% for category,msg in messages %}<div class="alert alert-{{ category }}">{{ msg }}</div>{% endfor %}</div>{% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+  </main>
+  <footer><div class="shell footer-grid"><div><b>✦ Grand Horizon</b><p>A demonstration hotel web application for MSc Advanced Software Engineering.</p></div><div><b>Explore</b><p><a href="{{ url_for('rooms') }}">Browse rooms</a></p><p><a href="{{ url_for('home') }}">Home</a></p></div><div><b>Built with</b><p>Python · Flask · HTML · CSS · JavaScript · MySQL</p><small>Demo only. No real payments or personal data.</small></div></div></footer>
+</body>
+</html>

@@ -1,0 +1,29 @@
+@startuml
+actor Customer
+boundary "Browser HTML form" as Browser
+control "Flask /bookings/new" as Route
+control "services.create_booking" as Service
+database "MySQL (InnoDB)" as DB
+Customer -> Browser : Enter dates and room
+Browser -> Route : POST with CSRF token
+Route -> Route : Authenticate customer; parse dates
+Route -> Service : create_booking(user, room, dates, guests)
+Service -> DB : BEGIN; SELECT room FOR UPDATE
+DB --> Service : Locked room row
+Service -> DB : SELECT conflicting active bookings
+DB --> Service : Overlap result
+alt room unavailable
+ Service -> DB : ROLLBACK
+ Service --> Route : DomainError
+ Route --> Browser : Redirect + error message
+else room available
+ Service -> DB : INSERT booking, notification, audit log
+ Service -> DB : COMMIT
+ Service --> Route : Booking id
+ Route --> Browser : Redirect to My bookings
+end
+note over DB
+An independent CLI task later delivers
+queued notifications by console/SMTP.
+end note
+@enduml

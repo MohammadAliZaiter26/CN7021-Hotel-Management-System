@@ -1,0 +1,75 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+skinparam linetype ortho
+abstract class User {
+  - userId: int
+  - fullName: String
+  - email: String
+  - passwordHash: String
+}
+class Customer {
+  + viewBookings(): List<Booking>
+  + requestCancellation(bookingId: int)
+}
+abstract class Staff {
+  - employeeId: int
+  - active: Boolean
+}
+class Receptionist {
+  + checkIn(bookingId: int)
+  + checkOut(bookingId: int)
+}
+class Administrator {
+  + manageRoom(roomId: int)
+  + manageStaff(userId: int)
+}
+class Room {
+  - roomId: int
+  - number: String
+  - roomType: String
+  - capacity: int
+  - nightlyRate: Decimal
+  - maintenanceStatus: String
+}
+class Booking {
+  - bookingId: int
+  - checkIn: Date
+  - checkOut: Date
+  - totalAmount: Decimal
+  - status: BookingStatus
+  + cancel(): void
+  + calculateNights(): int
+}
+class Invoice {
+  - invoiceId: int
+  - issuedAt: DateTime
+  - total: Decimal
+  - status: String
+  + calculateTotal(): Decimal
+}
+class Notification {
+  - notificationId: int
+  - type: String
+  - deliveryStatus: String
+  - sentAt: DateTime
+}
+class BookingService {
+  + createBooking(customerId: int, roomId: int, dates): Booking
+  + cancelBooking(bookingId: int, actorId: int): void
+}
+class AvailabilityService {
+  + isAvailable(roomId: int, dates): Boolean
+}
+User <|-- Customer
+User <|-- Staff
+Staff <|-- Receptionist
+Staff <|-- Administrator
+Customer "1" -- "0..*" Booking : makes
+Room "1" -- "0..*" Booking : reserved in
+Booking "1" -- "0..1" Invoice : billed by
+Booking "1" -- "0..*" Notification : generates
+BookingService ..> AvailabilityService : calls
+BookingService ..> Booking : manages
+AvailabilityService ..> Room : queries
+@enduml

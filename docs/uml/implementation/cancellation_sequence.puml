@@ -1,0 +1,23 @@
+@startuml
+actor Customer
+boundary "Browser" as Browser
+control "Flask cancel route" as Route
+control "services.cancel_booking" as Service
+database "MySQL" as DB
+Customer -> Browser : Click cancel
+Browser -> Route : POST /bookings/{id}/cancel + CSRF
+Route -> Route : Require customer session
+Route -> Service : cancel_booking(id, actor)
+Service -> DB : SELECT booking FOR UPDATE
+DB --> Service : Booking row
+alt wrong owner / non-confirmed / past
+ Service -> DB : ROLLBACK
+ Service --> Route : DomainError
+ Route --> Browser : Redirect + explanation
+else permitted
+ Service -> DB : UPDATE status, INSERT notification & audit
+ Service -> DB : COMMIT
+ Service --> Route : Cancelled booking
+ Route --> Browser : Redirect + success
+end
+@enduml

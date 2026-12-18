@@ -1,0 +1,82 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+class User <<SQLAlchemy model>> {
+ +id: int
+ +name: str
+ +email: str
+ -password_hash: str
+ +role: str
+ +active: bool
+}
+class Room <<SQLAlchemy model>> {
+ +id: int
+ +number: str
+ +room_type: str
+ +capacity: int
+ +nightly_rate: Decimal
+ +maintenance: bool
+}
+class Booking <<SQLAlchemy model>> {
+ +id: int
+ +customer_id: int
+ +room_id: int
+ +check_in: date
+ +check_out: date
+ +guests: int
+ +status: str
+}
+class Invoice <<SQLAlchemy model>> {
+ +id: int
+ +booking_id: int
+ +room_charges: Decimal
+ +extra_charges: Decimal
+ +total: Decimal
+}
+class Notification <<SQLAlchemy model>> {
+ +id: int
+ +user_id: int
+ +booking_id: int
+ +event: str
+ +status: str
+}
+class AuditLog <<SQLAlchemy model>> {
+ +id: int
+ +actor_id: int
+ +action: str
+ +details: str
+}
+class "hotel.services" as Services <<module>> {
+ +create_booking(...)
+ +cancel_booking(...)
+ +check_in_booking(...)
+ +check_out_booking(...)
+ +available_rooms(...)
+ +add_or_update_room(...)
+ +set_staff_active(...)
+}
+class "hotel.web" as Web <<Flask application factory>> {
+ +create_app(...)
+ +require(roles)
+}
+class "hotel.notifications" as Mail <<module>> {
+ +deliver_pending(...)
+}
+User "1" -- "0..*" Booking : customer
+Room "1" -- "0..*" Booking : reservations
+Booking "1" -- "0..1" Invoice : invoice
+Booking "1" -- "0..*" Notification : outbox events
+User "1" -- "0..*" Notification : recipient
+User "0..1" -- "0..*" AuditLog : actor
+Web ..> Services : invokes
+Services ..> Booking : creates/updates
+Services ..> Room : checks/locks
+Services ..> Notification : queues
+Mail ..> Notification : delivers
+note right of User
+ Role is a column: customer,
+ receptionist, admin.
+ This implementation does not
+ use inheritance subclasses.
+end note
+@enduml

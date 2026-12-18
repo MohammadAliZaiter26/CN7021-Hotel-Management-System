@@ -1,0 +1,16 @@
+@startuml
+skinparam componentStyle rectangle
+actor "Customer / Receptionist / Administrator" as User
+component "HTML / CSS / JavaScript (Browser)" as Browser
+component "Flask routes + CSRF + RBAC\nhotel.web" as Web
+component "Booking / Room / Billing services\nhotel.services" as Services
+component "Outbox dispatcher\nhotel.notifications" as Mail
+database "MySQL 8\nSQLAlchemy ORM" as MySQL
+cloud "SMTP provider" as SMTP
+User --> Browser
+Browser --> Web : HTTPS forms
+Web --> Services : validated calls
+Services --> MySQL : atomic transactions
+Mail --> MySQL : read outbox
+Mail --> SMTP : optional delivery
+@enduml

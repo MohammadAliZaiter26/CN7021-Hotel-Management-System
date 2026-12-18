@@ -1,0 +1,23 @@
+@startuml
+actor Customer
+boundary "Web UI" as UI
+control "BookingController" as Controller
+control "BookingService" as Service
+database "MySQL" as DB
+control "NotificationService" as Mail
+Customer -> UI : Select cancel on own booking
+UI -> Controller : POST /bookings/{id}/cancel
+Controller -> Service : cancelBooking(id, signedInUser)
+Service -> DB : Load booking and validate ownership/status
+DB --> Service : Booking details
+alt Not owner or cancellation disallowed
+  Service --> Controller : Forbidden / invalid transition
+  Controller --> UI : Explain why cancellation failed
+else Cancellation permitted
+  Service -> DB : BEGIN; update status to CANCELLED; COMMIT
+  DB --> Service : Saved
+  Service -> Mail : Queue cancellation email
+  Service --> Controller : Cancellation confirmed
+  Controller --> UI : Updated booking status
+end
+@enduml

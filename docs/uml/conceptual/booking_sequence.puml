@@ -1,0 +1,30 @@
+@startuml
+actor Customer
+boundary "Web UI" as UI
+control "BookingController" as Controller
+control "BookingService" as Service
+database "MySQL" as DB
+control "NotificationService" as Mail
+Customer -> UI : Enter room and dates
+UI -> Controller : POST /bookings
+Controller -> Service : createBooking(customer, room, dates)
+Service -> Service : Validate dates and capacity
+Service -> DB : BEGIN TRANSACTION
+Service -> DB : SELECT room FOR UPDATE
+Service -> DB : Check overlapping active bookings
+DB --> Service : Availability result
+alt Room unavailable
+  Service -> DB : ROLLBACK
+  Service --> Controller : Conflict error
+  Controller --> UI : 409 Room unavailable
+  UI --> Customer : Choose another room or dates
+else Room available
+  Service -> DB : INSERT booking (unique ID)
+  Service -> DB : COMMIT
+  DB --> Service : Confirmed booking ID
+  Service -> Mail : Queue confirmation email
+  Service --> Controller : Booking confirmed
+  Controller --> UI : Confirmation response
+  UI --> Customer : Show booking details
+end
+@enduml
