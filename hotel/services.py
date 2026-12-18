@@ -25,13 +25,17 @@ def validate_dates(check_in, check_out, *, allow_past=False):
         raise DomainError("A stay may not exceed 90 nights.")
 
 
-def has_overlap(db, room_id, start, end):
+def has_overlap(db, room_id, start, end, *, lock=False):
     stmt = select(Booking.id).where(
         Booking.room_id == room_id,
         Booking.status.in_(("confirmed", "checked_in")),
         Booking.check_in < end,
         Booking.check_out > start,
     ).limit(1)
+    # A prior customer lookup may have established a REPEATABLE READ snapshot.
+    # Once the room lock is held, use a current read to see the last writer.
+    if lock:
+        stmt = stmt.with_for_update()
     return db.scalar(stmt) is not None
 
 
@@ -68,7 +72,7 @@ def create_booking(db, customer_id, room_id, start, end, guests):
             raise DomainError("This room is unavailable.")
         if guests > room.capacity:
             raise DomainError("The room cannot accommodate that many guests.")
-        if has_overlap(db, room_id, start, end):
+        if has_overlap(db, room_id, start, end, lock=True):
             raise DomainError("Room is booked for the selected dates. Choose another room or dates.")
         booking = Booking(customer_id=customer_id, room_id=room_id, check_in=start, check_out=end,
                           guests=guests, nightly_rate=room.nightly_rate, status="confirmed")
