@@ -286,3 +286,59 @@ def test_live_staff_browser(site, browser_name):
         server.shutdown()
         thread.join(timeout=5)
         server.server_close()
+
+
+def test_local_https_cookie(site, tmp_path):
+    """Check a trusted, ephemeral local endpoint. No production certificate is used."""
+    import ssl
+    import subprocess
+    from urllib.request import urlopen
+    app, _, _ = site
+    key, cert = tmp_path / "key.pem", tmp_path / "cert.pem"
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
+                    "-keyout", str(key), "-out", str(cert), "-subj", "/CN=localhost",
+                    "-addext", "subjectAltName=IP:127.0.0.1", "-days", "1"],
+                   check=True, capture_output=True)
+    app.config["SESSION_COOKIE_SECURE"] = True
+    server = make_server("127.0.0.1", 0, app, ssl_context=(str(cert), str(key)))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        trust = ssl.create_default_context(cafile=str(cert))
+        with urlopen(f"https://127.0.0.1:{server.server_port}/login", context=trust, timeout=10) as resp:
+            assert resp.status == 200
+            cookie = resp.headers["Set-Cookie"]
+            assert all(flag in cookie for flag in ["Secure", "HttpOnly", "SameSite=Lax"])
+            print("HTTPS verified local certificate, secure cookie flags and login response")
+    finally:
+        server.shutdown()
+        thread.join(timeout=5)
+        server.server_close()
+
+
+def test_mysql_restore(site):
+    """Round-trip one synthetic transaction through a dump on the temporary CI service."""
+    import subprocess
+    app, factory, _ = site
+    container = os.getenv("MYSQL_SERVICE_ID")
+    if not container:
+        pytest.skip("Only run on the temporary CI database container")
+    with factory() as db:
+        create_booking(db, 3, 1, date.today(), date.today()+timedelta(days=2), 1)
+    def execute(command, *args, data=None):
+        return subprocess.run(["docker", "exec", "-i", container, command, "-uhotel_test",
+                               "-pdisposable", *args, "hotel_test"], input=data,
+                              check=True, capture_output=True).stdout
+    dump = execute("mysqldump", "--no-tablespaces", "--single-transaction",
+                   "--set-gtid-purged=OFF", "--skip-lock-tables")
+    assert b"INSERT INTO `bookings`" in dump
+    engine = app.extensions["hotel_engine"]
+    Base.metadata.drop_all(engine)
+    execute("mysql", data=dump)
+    with factory() as db:
+        booking = db.scalars(select(Booking)).one()
+        assert booking.status == "confirmed"
+        assert booking.customer.email == "sam@example.test" and booking.room.number == "101"
+        assert db.scalars(select(Notification)).one().booking_id == booking.id
+        assert db.scalars(select(AuditLog)).one().actor_id == booking.customer_id
+        print("RESTORE verified booking, linked room, user, outbox and audit after MySQL dump and reload")
